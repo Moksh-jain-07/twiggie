@@ -30,14 +30,31 @@ def get_cart(user=Depends(current_user), db: Session = Depends(get_db)):
     return cart_svc.view_cart(db, user.id)
 
 
-@router.post("/orders")
-def create_order(user=Depends(current_user), db: Session = Depends(get_db)):
-    try:
-        o = order_svc.create_order(db, user.id)
-    except ValueError:
-        raise HTTPException(400, "closed")
+class PreviewIn(BaseModel):
+    max_total: int | None = None
+    high_value_ack_total: int | None = None
+
+class PlaceIn(BaseModel):
+    confirmation_id: str
+
+
+@router.post("/orders/preview")
+def preview(body: PreviewIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import confirm as confirm_svc
+    res, err = confirm_svc.preview(db, user.id, body.max_total, body.high_value_ack_total)
+    if err:
+        raise HTTPException(400, err)
+    return res
+
+
+@router.post("/orders/place")
+def place(body: PlaceIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import confirm as confirm_svc
+    o, err = confirm_svc.place(db, user.id, body.confirmation_id)
+    if err:
+        raise HTTPException(400, err)
     if o is None:
-        raise HTTPException(400, "empty cart")
+        raise HTTPException(400, "invalid")
     return {"id": o.id, "status": o.status, "total": o.total, "eta_minutes": o.eta_minutes}
 
 

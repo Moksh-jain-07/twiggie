@@ -101,9 +101,21 @@ class OrderItem(Base):
     quantity = Column(Integer)
 
 
+import secrets
+
 class OrderEvent(Base):
     __tablename__ = "order_events"
     id = Column(Integer, primary_key=True)
     order_id = Column(Integer, ForeignKey("orders.id"))
     status = Column(String)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class Confirmation(Base):
+    __tablename__ = "confirmations"
+    id = Column(String, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    cart_hash = Column(String)
+    total = Column(Integer)
+    expires_at = Column(DateTime)
+    used_at = Column(DateTime, nullable=True)
