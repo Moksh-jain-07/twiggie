@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from app.models import Order, OrderItem, Cart, CartItem, Dish, Restaurant
+from app.models import Order, OrderItem, Cart, CartItem, Dish, Restaurant, OrderEvent
 from app.services.eta import is_open_now
 
 

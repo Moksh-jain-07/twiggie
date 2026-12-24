@@ -7,6 +7,7 @@ from app.db import SessionLocal
 from app.config import ALLOWED_HOSTS
 from app.models import User, Profile, Restaurant, Dish
 from app.services import cart as cart_svc, orders as order_svc, confirm as confirm_svc
+from app.services import guardrails
 from app.services.guardrails import check_dish
 from app.services.eta import is_open_now, haversine_km
 
@@ -30,7 +31,7 @@ class DishOut(BaseModel):
     name: str
     veg_type: str
     jain_friendly: bool
-    spice_level: str
+    spice_level: int
     allergens: list[str]
     price: int
     prep_minutes: int
@@ -81,13 +82,7 @@ def _user_id() -> int:
 
 def _restrictions(db, user_id, diet=None, exclude=None):
     profile = db.query(Profile).filter(Profile.user_id == user_id).first()
-    restrictions = {"diet": profile.diet if profile else "nonveg", "allergens": list(profile.allergens or []) if profile else []}
-    if diet:
-        # only stricter: jain > veg, eggetarian? keep simple: replace if provided
-        restrictions["diet"] = diet
-    if exclude:
-        restrictions["allergens"] = list(set(restrictions["allergens"] + exclude))
-    return restrictions, profile
+    return guardrails.restrictions(profile, diet=diet, exclude=exclude), profile
 
 
 from mcp.server.auth.settings import AuthSettings
@@ -250,5 +245,9 @@ def cancel_order(order_id: int):
 
 def create_mcp_app():
     from app.config import ALLOWED_HOSTS
-    tss = TransportSecuritySettings(allowed_hosts=ALLOWED_HOSTS)
-    return mcp.streamable_http_app(stateless_http=True, transport_security=tss)
+    allowed = list(ALLOWED_HOSTS)
+    for host in list(ALLOWED_HOSTS):
+        if ":" not in host and not host.endswith(":*"):
+            allowed.append(f"{host}:*")
+    tss = TransportSecuritySettings(allowed_hosts=allowed)
+    return mcp.streamable_http_app(stateless_http=True, streamable_http_path="/", transport_security=tss)
