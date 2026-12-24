@@ -33,6 +33,6 @@ def user_from_token(db: Session, raw: str):
     tok = db.query(ApiToken).filter(ApiToken.token_hash == th).first()
     if not tok:
         return None
-    if tok.expires_at and tok.expires_at < datetime.now(timezone.utc):
+    if tok.expires_at and tok.expires_at < datetime.now(timezone.utc).replace(tzinfo=None):
         return None
     return db.get(User, tok.user_id)

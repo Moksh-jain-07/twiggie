@@ -67,6 +67,9 @@ class Cart(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id"), unique=True)
     restaurant_id = Column(String, ForeignKey("restaurants.id"), nullable=True)
+    extra_allergens = Column(JSON, nullable=True, default=list)
+    stricter_diet = Column(String, nullable=True)
+    max_total = Column(Integer, nullable=True)
 
 
 class CartItem(Base):
