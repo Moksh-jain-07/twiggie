@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+import asyncio, json
 from app.db import get_db
 from app.api.auth import current_user
 from app.services import cart as cart_svc
@@ -76,3 +78,25 @@ def cancel(oid: int, user=Depends(current_user), db: Session = Depends(get_db)):
     if o is None:
         raise HTTPException(404)
     return {"id": o.id, "status": o.status}
+
+
+@router.get("/orders/{oid}/stream")
+async def order_stream(oid: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    async def gen():
+        last = 0
+        while True:
+            res = order_svc.track(db, user.id, oid)
+            if res is None:
+                yield "event: error\ndata: {\"error\": \"order not found\"}\n\n"
+                return
+            o, events = res
+            for e in events:
+                if e.id > last:
+                    last = e.id
+                    payload = {"id": o.id, "status": e.status, "created_at": str(e.created_at), "total": o.total, "eta_minutes": o.eta_minutes}
+                    yield f"event: status\ndata: {json.dumps(payload)}\n\n"
+            if o.status in ("DELIVERED", "CANCELLED"):
+                return
+            await asyncio.sleep(2)
+    headers = {"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"}
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=headers)

@@ -21,8 +21,16 @@ app.include_router(rest_router)
 app.include_router(cart_router)
 app.include_router(chat_router)
 
-app.mount("/mcp", create_mcp_app())
-
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+...
+app.mount("/mcp", create_mcp_app())
+
+# serve web/dist
+dist = Path("web/dist")
+if dist.exists():
+    app.mount("/", StaticFiles(directory=str(dist), html=True), name="web")
