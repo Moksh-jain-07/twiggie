@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.api.auth import router as auth_router
 from app.api.restaurants import router as rest_router
 from app.api.cart_orders import router as cart_router
+from app.api.chat import router as chat_router
 from app.services.simulator import start_simulator
 from app.mcp.server import mcp, create_mcp_app
 from app.config import ALLOWED_HOSTS
@@ -18,6 +19,7 @@ app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(rest_router)
 app.include_router(cart_router)
+app.include_router(chat_router)
 
 app.mount("/mcp", create_mcp_app())
 
