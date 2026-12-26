@@ -1,4 +1,6 @@
 import os, time, logging
+from dotenv import load_dotenv
+load_dotenv()
 from openai import OpenAI
 
 GROQ_BASE = "https://api.groq.com/openai/v1"

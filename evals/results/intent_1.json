@@ -1,0 +1,9 @@
+{
+  "id": 1,
+  "status": "pass",
+  "reason": "",
+  "violations": [],
+  "tool_calls": 8,
+  "latency_ms": 35523.8,
+  "tokens": 0
+}
