@@ -5,7 +5,7 @@ from mcp.server.auth.middleware.auth_context import get_access_token
 from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.config import ALLOWED_HOSTS
-from app.models import User, Profile, Restaurant, Dish
+from app.models import User, Profile, Restaurant, Dish, Cart
 from app.services import cart as cart_svc, orders as order_svc, confirm as confirm_svc
 from app.services import guardrails
 from app.services.guardrails import check_dish
@@ -23,6 +23,7 @@ class RestaurantOut(BaseModel):
     open_hours: str
     is_open: bool
     price_band: int
+    dishes: list[dict] = []
 
 
 class DishOut(BaseModel):
@@ -94,46 +95,59 @@ mcp = MCPServer(name="twiggy", token_verifier=DbTokenVerifier(), auth=AuthSettin
 @mcp.tool()
 def search_restaurants(query: str | None = None, cuisine: str | None = None, diet: str | None = None,
                       exclude_allergens: list[str] | None = None, max_price: int | None = None,
-                      min_rating: float | None = None, max_eta: float | None = None, spice: str | None = None):
+                      min_rating: float | None = None, max_eta: float | None = None, spice: int | str | None = None):
+    """Find open restaurants in the user's city with matching dishes and their dish ids.
+    spice is the minimum level from 1 to 5 (use 4 for spicy). max_price is per dish in rupees.
+    query is a dish or restaurant name; leave it empty for general requests.
+    Pick a dish from the result and call add_to_cart with its id."""
+    words = str(query or "").strip().lower()
+    min_spice = None
+    if spice is not None:
+        min_spice = int(spice) if str(spice).isdigit() else 4
+    if "spicy" in words:
+        min_spice = min_spice or 4
+        words = words.replace("spicy", "").strip()
     db = _db()
     try:
         uid = _user_id()
         profile = db.query(Profile).filter(Profile.user_id == uid).first()
-        city = profile.city if profile else None
-        q = db.query(Restaurant).filter(Restaurant.city == city)
+        cart = db.query(Cart).filter(Cart.user_id == uid).first()
+        rules = guardrails.restrictions(profile, cart=cart, diet=diet, exclude=exclude_allergens)
+        q = db.query(Restaurant).filter(Restaurant.city == (profile.city if profile else None))
         if cuisine:
-            q = q.filter(Restaurant.cuisine == cuisine)
+            q = q.filter(Restaurant.cuisine.ilike(cuisine))
         if min_rating is not None:
             q = q.filter(Restaurant.rating >= min_rating)
-        restrictions, _ = _restrictions(db, uid, diet, exclude_allergens)
+        open_places = {r.id: r for r in q.all() if is_open_now(r.is_open, r.open_hours)}
+        found = {}
+        for d in db.query(Dish).filter(Dish.restaurant_id.in_(list(open_places))).all():
+            r = open_places[d.restaurant_id]
+            if check_dish(rules, d) is not None:
+                continue
+            if max_price is not None and d.price > max_price:
+                continue
+            if min_spice is not None and d.spice_level < min_spice:
+                continue
+            if words and words not in d.name.lower() and words not in r.name.lower():
+                continue
+            eta = d.prep_minutes
+            if profile and profile.lat is not None:
+                eta += haversine_km(profile.lat, profile.lng, r.lat, r.lng) / 25 * 60
+            if max_eta is not None and eta > max_eta:
+                continue
+            found.setdefault(r.id, []).append({"id": d.id, "name": d.name, "price": d.price,
+                                              "spice": d.spice_level, "rating": d.rating,
+                                              "eta_minutes": round(eta)})
         out = []
-        for r in q.all():
-            if not is_open_now(r.is_open, r.open_hours):
-                continue
-            if max_eta is not None and profile and profile.lat is not None:
-                if haversine_km(profile.lat, profile.lng, r.lat, r.lng) / 25 * 60 > max_eta:
-                    continue
-            dishes = db.query(Dish).filter(Dish.restaurant_id == r.id).all()
-            if max_price is not None:
-                prices = [d.price for d in dishes]
-                if not prices or min(prices) > max_price:
-                    continue
-            # filter blocked dishes
-            allowed = []
-            for d in dishes:
-                if spice and d.spice_level != spice:
-                    continue
-                if check_dish(restrictions, d) is None:
-                    allowed.append(d)
-            if not allowed:
-                continue
-            if query and query.lower() not in r.name.lower():
-                # still include? require match in name or dish
-                if not any(query.lower() in d.name.lower() for d in allowed):
-                    continue
-            out.append(RestaurantOut(id=r.id, name=r.name, city=r.city, cuisine=r.cuisine, lat=r.lat, lng=r.lng, rating=r.rating, open_hours=r.open_hours, is_open=r.is_open, price_band=r.price_band).model_dump())
-            if len(out) >= 5:
-                break
+        for rid in sorted(found, key=lambda x: -open_places[x].rating)[:5]:
+            r = open_places[rid]
+            best = sorted(found[rid], key=lambda d: -d["rating"])[:3]
+            out.append(RestaurantOut(id=r.id, name=r.name, city=r.city, cuisine=r.cuisine, lat=r.lat,
+                                     lng=r.lng, rating=r.rating, open_hours=r.open_hours,
+                                     is_open=r.is_open, price_band=r.price_band, dishes=best).model_dump())
+        if not out:
+            return [{"note": "No open restaurant matches. Do not repeat this search. "
+                             "Tell the user and suggest relaxing one limit."}]
         return out
     finally:
         db.close()

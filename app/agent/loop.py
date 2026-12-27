@@ -187,7 +187,7 @@ async def run(user_id, token, message, confirm=False):
         emitted = False
         for attempt in range(2):
             try:
-                for chunk in llm.stream_chat(messages, tools=tools):
+                for chunk in llm.stream_chat(messages, tools=tools if round_ < 7 else None):
                     emitted = True
                     if chunk.get("text"):
                         text += chunk["text"]
@@ -295,4 +295,4 @@ async def run(user_id, token, message, confirm=False):
                     yield {"event": "cart", "data": cart}
             s["last_results"] = res
             messages.append({"role": "tool", "tool_call_id": tc["id"], "content": _clip_tool_text(res_text)})
-    yield {"event": "done", "data": {"reply": "Max rounds reached."}}
+    yield {"event": "done", "data": {"reply": "I couldn't settle on a dish. Try naming a dish or raising your budget."}}
