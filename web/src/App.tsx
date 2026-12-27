@@ -104,7 +104,7 @@ function CartPanel({ cart }: { cart: Cart }) {
       {items.length === 0 ? <p className="muted">Nothing here yet. Ask Genie for a dish.</p> : <>
         <ul>{items.map(i => <li key={i.dish_id}><span>{i.quantity}× {i.name}</span><span>₹{i.price * i.quantity}</span></li>)}</ul>
         <div className="total"><span>Total</span><span>₹{cart.total}</span></div>
-        {cart.eta_minutes != null && <p className="muted">Arrives in about {cart.eta_minutes} min</p>}
+        {cart.eta_minutes != null && <p className="muted">Arrives in about {Math.round(cart.eta_minutes)} min</p>}
       </>}
     </div>
   );
@@ -118,7 +118,7 @@ function PreviewPanel({ preview, cart, onConfirm, onDismiss }: { preview: any; c
       <h3>{preview.needs_second_confirmation ? "Large order. Confirm once more?" : "Ready to place this order?"}</h3>
       <ul>{(preview.items ?? []).map((i: any, idx: number) => <li key={idx}>{i.quantity}× {name(i.dish_id)}</li>)}</ul>
       <p className="big">₹{preview.total}</p>
-      {preview.eta_minutes != null && <p>Arrives in about {preview.eta_minutes} min</p>}
+      {preview.eta_minutes != null && <p>Arrives in about {Math.round(preview.eta_minutes)} min</p>}
       {preview.warning && <p className="warn">{preview.warning}</p>}
       <button className="primary" onClick={onConfirm}>{preview.needs_second_confirmation ? "Confirm again" : "Confirm order"}</button>
       <button type="button" className="link" onClick={onDismiss}>Not yet</button>
@@ -166,15 +166,12 @@ function Chat() {
     switch (name) {
       case "token": {
         const t = typeof payload === "string" ? payload : ""
+        const fresh = curRef.current === null
+        curRef.current = 0
         setMessages(prev => {
-          const next = prev.slice()
-          if (curRef.current === null) {
-            next.push({ role: "assistant", content: "" })
-            curRef.current = next.length - 1
-          }
-          const last = next[curRef.current!]
-          next[curRef.current!] = { role: last.role, content: last.content + t }
-          return next
+          if (fresh) return [...prev, { role: "assistant", content: t }]
+          const last = prev[prev.length - 1]
+          return [...prev.slice(0, -1), { role: last.role, content: last.content + t }]
         })
         break
       }
@@ -314,7 +311,7 @@ function Chat() {
             <h1>What are you hungry for?</h1>
             <div>{ideas.map(t => <button key={t} className="chip" disabled={streaming} onClick={() => postChat(t, false)}>{t}</button>)}</div>
           </div>}
-          {messages.map((m, i) => <div key={i} className={"msg " + m.role}>{m.content}</div>)}
+          {messages.map((m, i) => <div key={i} className={"msg " + m.role}>{m.content.replace(/\*\*/g, "")}</div>)}
           {streaming && <div className="msg assistant typing" aria-label="Genie is working"><i /><i /><i /></div>}
           <div ref={endRef} />
         </div>
