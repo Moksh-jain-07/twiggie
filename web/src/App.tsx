@@ -7,50 +7,47 @@ function authHeaders() {
   return (t ? { Authorization: `Bearer ${t}` } : {}) as Record<string, string>
 }
 
-function Signup({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [msg, setMsg] = useState("")
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    const r = await fetch(`${API}/api/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) })
-    if (!r.ok) { setMsg("Signup failed"); return; }
-    const d = await r.json()
-    sessionStorage.setItem("token", d.token)
-    onDone()
-  }
-  return (
-    <form onSubmit={submit}>
-      <h2>Sign up</h2>
-      <input value={email} onChange={e => setEmail(e.target.value)} placeholder="email" />
-      <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="password" />
-      <button>Sign up</button>
-      <p>{msg}</p>
-    </form>
-  );
-}
+const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"]
+const DIETS = [["veg", "Vegetarian"], ["jain", "Jain"], ["eggetarian", "Eggetarian"], ["nonveg", "Non-veg"]]
+const ALLERGENS = [["peanut", "Peanut"], ["tree_nut", "Tree nuts"], ["dairy", "Dairy"], ["gluten", "Gluten"], ["egg", "Egg"], ["soy", "Soy"], ["shellfish", "Shellfish"]]
 
-function Login({ onDone }: { onDone: () => void }) {
+function AuthForm({ mode, onDone, onSwitch }: { mode: "login" | "signup"; onDone: () => void; onSwitch: () => void }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [msg, setMsg] = useState("")
+  const [busy, setBusy] = useState(false)
+  const signup = mode === "signup"
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    const r = await fetch(`${API}/api/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) })
-    if (!r.ok) { setMsg("Login failed"); return; }
-    const d = await r.json()
-    sessionStorage.setItem("token", d.token)
-    onDone()
+    setBusy(true); setMsg("")
+    try {
+      const r = await fetch(`${API}/api/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) })
+      if (!r.ok) { setMsg(signup ? "That email may already have an account. Try logging in." : "Email or password is incorrect."); return }
+      const d = await r.json()
+      sessionStorage.setItem("token", d.token)
+      onDone()
+    } catch {
+      setMsg("Could not reach the server. Try again in a minute.")
+    } finally { setBusy(false) }
   }
   return (
-    <form onSubmit={submit}>
-      <h2>Log in</h2>
-      <input value={email} onChange={e => setEmail(e.target.value)} placeholder="email" />
-      <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="password" />
-      <button>Log in</button>
-      <p>{msg}</p>
-    </form>
-  );
+    <div className="auth">
+      <section className="hero">
+        <div className="brand">Twiggy <b>Genie</b></div>
+        <h1>Say what you're craving. Genie finds it.</h1>
+        <p>It keeps to your diet, skips your allergens, and never orders until you say yes.</p>
+        <div className="sample">“Something spicy under ₹300, no peanuts”</div>
+      </section>
+      <form onSubmit={submit} className="card">
+        <h2>{signup ? "Create your account" : "Welcome back"}</h2>
+        <label>Email<input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label>Password<input type="password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <button className="primary" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Log in"}</button>
+        {msg && <p className="err" role="alert">{msg}</p>}
+        <button type="button" className="link" onClick={onSwitch}>{signup ? "I already have an account" : "Create an account"}</button>
+      </form>
+    </div>
+  )
 }
 
 type Profile = { address?: string | null; lat?: number | null; lng?: number | null; city?: string | null; diet?: string | null; allergens?: string[] | null; default_budget?: number | null };
@@ -60,31 +57,38 @@ function ProfilePage() {
   const [msg, setMsg] = useState("")
   useEffect(() => {
     fetch(`${API}/api/profile`, { headers: authHeaders() })
-      .then(r => r.json()).then(setP).catch(() => setMsg("Load failed"));
+      .then(r => r.json()).then(setP).catch(() => setMsg("Could not load your profile."));
   }, []);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const r = await fetch(`${API}/api/profile`, { method: "PUT", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify(p) });
-    if (!r.ok) { setMsg("Save failed"); return; }
-    const d = await r.json();
-    setP(d);
-    setMsg("Saved");
+    if (!r.ok) { setMsg("Could not save. Check the fields and try again."); return; }
+    setP(await r.json());
+    setMsg("Saved. You're ready to order.");
   }
   function set<K extends keyof Profile>(k: K, v: Profile[K]) {
-    setP(prev => ({ ...prev, [k]: v }));
+    setP(prev => ({ ...prev, [k]: v })); setMsg("")
   }
+  const chosen = p.allergens ?? []
   return (
-    <form onSubmit={save}>
-      <h2>Profile</h2>
-      <input value={p.city ?? ""} onChange={e => set("city", e.target.value)} placeholder="city: Mumbai, Delhi, Pune, Bengaluru, Chennai, Hyderabad" />
-      <input value={p.address ?? ""} onChange={e => set("address", e.target.value)} placeholder="address" />
-      <input type="number" value={p.lat ?? ""} onChange={e => set("lat", e.target.value ? Number(e.target.value) : null)} placeholder="lat" />
-      <input type="number" value={p.lng ?? ""} onChange={e => set("lng", e.target.value ? Number(e.target.value) : null)} placeholder="lng" />
-      <input value={p.diet ?? ""} onChange={e => set("diet", e.target.value)} placeholder="diet" />
-      <input value={(p.allergens ?? []).join(",")} onChange={e => set("allergens", e.target.value.split(",").map(s => s.trim()).filter(Boolean))} placeholder="allergens" />
-      <input type="number" value={p.default_budget ?? ""} onChange={e => set("default_budget", e.target.value ? Number(e.target.value) : null)} placeholder="default budget" />
-      <button>Save</button>
-      <p>{msg}</p>
+    <form onSubmit={save} className="card profile">
+      <h2>Your food rules</h2>
+      <label>City
+        <select required value={p.city ?? ""} onChange={e => set("city", e.target.value)}>
+          <option value="" disabled>Choose a city</option>
+          {CITIES.map(c => <option key={c}>{c}</option>)}
+        </select>
+      </label>
+      <label>Delivery address<input value={p.address ?? ""} onChange={e => set("address", e.target.value)} /></label>
+      <fieldset><legend>Diet</legend>
+        {DIETS.map(([v, l]) => <button type="button" key={v} className="chip" aria-pressed={p.diet === v} onClick={() => set("diet", v)}>{l}</button>)}
+      </fieldset>
+      <fieldset><legend>Never include</legend>
+        {ALLERGENS.map(([v, l]) => <button type="button" key={v} className="chip danger" aria-pressed={chosen.includes(v)} onClick={() => set("allergens", chosen.includes(v) ? chosen.filter(x => x !== v) : [...chosen, v])}>{l}</button>)}
+      </fieldset>
+      <label>Usual budget (₹)<input type="number" min="0" value={p.default_budget ?? ""} onChange={e => set("default_budget", e.target.value ? Number(e.target.value) : null)} /></label>
+      <button className="primary">Save</button>
+      {msg && <p role="status">{msg}</p>}
     </form>
   );
 }
@@ -93,41 +97,44 @@ type CartItem = { dish_id: string; name: string; price: number; quantity: number
 type Cart = { restaurant_id: string | null; items: CartItem[]; total: number; eta_minutes: number | null }
 
 function CartPanel({ cart }: { cart: Cart }) {
+  const items = cart.items ?? []
   return (
-    <div className="panel">
-      <h3>Cart</h3>
-      {cart.restaurant_id ? <p>Restaurant: {cart.restaurant_id}</p> : <p>Empty cart</p>}
-      <ul>
-        {cart.items.map(i => <li key={i.dish_id}>{i.quantity}× {i.name} &nbsp;₹{i.price}</li>)}
-      </ul>
-      <p className="total">Total: ₹{cart.total}</p>
-      {cart.eta_minutes != null && <p>ETA: about {cart.eta_minutes} min</p>}
+    <div className="ticket">
+      <h3>Your order</h3>
+      {items.length === 0 ? <p className="muted">Nothing here yet. Ask Genie for a dish.</p> : <>
+        <ul>{items.map(i => <li key={i.dish_id}><span>{i.quantity}× {i.name}</span><span>₹{i.price * i.quantity}</span></li>)}</ul>
+        <div className="total"><span>Total</span><span>₹{cart.total}</span></div>
+        {cart.eta_minutes != null && <p className="muted">Arrives in about {cart.eta_minutes} min</p>}
+      </>}
     </div>
   );
 }
 
-function PreviewPanel({ preview, onConfirm, onDismiss }: { preview: any; onConfirm: () => void; onDismiss: () => void }) {
+function PreviewPanel({ preview, cart, onConfirm, onDismiss }: { preview: any; cart: Cart | null; onConfirm: () => void; onDismiss: () => void }) {
+  if (preview.error) return <div className="box warnbox">This order can't go ahead: {String(preview.error).replace(/_/g, " ").toLowerCase()}.</div>
+  const name = (id: string) => cart?.items?.find(i => i.dish_id === id)?.name ?? id
   return (
-    <div className="panel preview">
-      <h3>Order preview</h3>
-      <ul>{preview.items.map((i: any, idx: number) => <li key={idx}>{i.quantity}× {i.dish_id}</li>)}</ul>
-      <p>Total: ₹{preview.total}</p>
-      {preview.eta_minutes != null && <p>ETA: about {preview.eta_minutes} min</p>}
+    <div className="box confirm">
+      <h3>{preview.needs_second_confirmation ? "Large order. Confirm once more?" : "Ready to place this order?"}</h3>
+      <ul>{(preview.items ?? []).map((i: any, idx: number) => <li key={idx}>{i.quantity}× {name(i.dish_id)}</li>)}</ul>
+      <p className="big">₹{preview.total}</p>
+      {preview.eta_minutes != null && <p>Arrives in about {preview.eta_minutes} min</p>}
       {preview.warning && <p className="warn">{preview.warning}</p>}
-      <button onClick={onConfirm}>{preview.needs_second_confirmation ? "Confirm again" : "Confirm order"}</button>
-      <button type="button" onClick={onDismiss}>Dismiss</button>
+      <button className="primary" onClick={onConfirm}>{preview.needs_second_confirmation ? "Confirm again" : "Confirm order"}</button>
+      <button type="button" className="link" onClick={onDismiss}>Not yet</button>
     </div>
   );
 }
+
+const STEPS = [["PLACED", "Placed"], ["ACCEPTED", "Accepted"], ["PREPARING", "Preparing"], ["OUT_FOR_DELIVERY", "On the way"], ["DELIVERED", "Delivered"]]
 
 function OrderPanel({ order }: { order: any }) {
+  const at = STEPS.findIndex(s => s[0] === order.status)
   return (
-    <div className="panel">
-      <h3>Order status</h3>
-      <p><strong>#{order.id}</strong> {order.status}</p>
-      <ul>
-        {order.events.map((e: any, idx: number) => <li key={idx}>{e.created_at} {e.status}</li>)}
-      </ul>
+    <div className="box">
+      <h3>Order #{order.id}</h3>
+      {order.status === "CANCELLED" ? <p>Cancelled</p> :
+        <ol className="steps">{STEPS.map(([k, l], i) => <li key={k} className={i <= at ? "done" : ""} aria-current={i === at ? "step" : undefined}>{l}</li>)}</ol>}
     </div>
   );
 }
@@ -296,56 +303,57 @@ function Chat() {
     postChat("", true)
   }
 
+  const ideas = ["Something spicy under ₹300", "A light veg lunch", "Dessert under ₹150", "Chicken biryani for two"]
+  const label: Record<string, string> = { search_restaurants: "Searched restaurants", get_menu: "Read a menu", add_to_cart: "Updated your cart", view_cart: "Checked your cart", preview_order: "Prepared the preview", place_order: "Placed the order", track_order: "Tracked your order", cancel_order: "Cancelled the order" }
+
   return (
-    <div className="shell">
+    <div className="chat">
       <main>
-        <div className="panels">
-          <div className="messages">
-            {messages.map((m, i) => (
-              <div key={i} className={"msg " + m.role}>
-                <div className="bubble">{m.content}</div>
-              </div>
-            ))}
-            {streaming && <div className="msg assistant"><div className="bubble"><span className="cursor">▋</span></div></div>}
-            <div ref={endRef} />
-          </div>
-          <div className="sidebar">
-            {cart && <CartPanel cart={cart} />}
-            {preview && <PreviewPanel preview={preview} onConfirm={confirmOrder} onDismiss={() => setPreview(null)} />}
-            {order && <OrderPanel order={order} />}
-            <div className="panel trace">
-              <h3>Tool calls</h3>
-              {trace.map(t => (
-                <details key={t.id}>
-                  <summary>{t.name}</summary>
-                  <pre>{JSON.stringify(t.args, null, 2)}</pre>
-                  {t.result !== null && <pre>{t.result}</pre>}
-                </details>
-              ))}
-            </div>
-          </div>
+        <div className="messages" aria-live="polite">
+          {messages.length === 0 && <div className="empty">
+            <h1>What are you hungry for?</h1>
+            <div>{ideas.map(t => <button key={t} className="chip" disabled={streaming} onClick={() => postChat(t, false)}>{t}</button>)}</div>
+          </div>}
+          {messages.map((m, i) => <div key={i} className={"msg " + m.role}>{m.content}</div>)}
+          {streaming && <div className="msg assistant typing" aria-label="Genie is working"><i /><i /><i /></div>}
+          <div ref={endRef} />
         </div>
-        <form onSubmit={submit}>
-          <input value={input} onChange={e => setInput(e.target.value)} placeholder="Type your order…" disabled={streaming} />
-          <button disabled={streaming || !input.trim()}>Send</button>
-          {error && <p className="err">{error}</p>}
-          <p className="hint">Say “yes”, “confirm”, “haan” or “haan kar do” to confirm a pending preview. Above ₹2000 you must confirm twice.</p>
+        <form onSubmit={submit} className="composer">
+          <input value={input} onChange={e => setInput(e.target.value)} placeholder="Tell Genie what you want" aria-label="Message" disabled={streaming} />
+          <button className="primary" disabled={streaming || !input.trim()}>Send</button>
         </form>
+        {error && <p className="err" role="alert">{error}</p>}
       </main>
+      <aside>
+        {preview && <PreviewPanel preview={preview} cart={cart} onConfirm={confirmOrder} onDismiss={() => setPreview(null)} />}
+        {order && <OrderPanel order={order} />}
+        {cart && <CartPanel cart={cart} />}
+        {trace.length > 0 && <details className="trace">
+          <summary>What Genie did ({trace.length})</summary>
+          {trace.map(t => (
+            <details key={t.id}>
+              <summary>{label[t.name] ?? t.name}</summary>
+              <pre>{t.name} {JSON.stringify(t.args, null, 2)}</pre>
+              {t.result !== null && <pre>{t.result}</pre>}
+            </details>
+          ))}
+        </details>}
+      </aside>
     </div>
   )
 }
 
 export default function App() {
   const [page, setPage] = useState(sessionStorage.getItem("token") ? "chat" : "login")
-  if (page === "signup") return <div><Signup onDone={() => setPage("profile")} /><button onClick={() => setPage("login")}>I already have an account</button></div>
-  if (page === "login") return <div><Login onDone={() => setPage("chat")} /><button onClick={() => setPage("signup")}>Create an account</button></div>
+  if (page === "signup") return <AuthForm key="s" mode="signup" onDone={() => setPage("profile")} onSwitch={() => setPage("login")} />
+  if (page === "login") return <AuthForm key="l" mode="login" onDone={() => setPage("chat")} onSwitch={() => setPage("signup")} />
   return (
     <div className="app">
       <nav>
-        <button onClick={() => setPage("profile")}>Profile</button>
-        <button onClick={() => setPage("chat")}>Chat</button>
-        <button onClick={() => { sessionStorage.removeItem("token"); setPage("login") }}>Logout</button>
+        <div className="brand">Twiggy <b>Genie</b></div>
+        <button aria-current={page === "chat"} onClick={() => setPage("chat")}>Order</button>
+        <button aria-current={page === "profile"} onClick={() => setPage("profile")}>Profile</button>
+        <button onClick={() => { sessionStorage.removeItem("token"); setPage("login") }}>Log out</button>
       </nav>
       {page === "profile" ? <ProfilePage /> : <Chat />}
     </div>
