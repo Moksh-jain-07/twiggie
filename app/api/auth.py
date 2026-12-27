@@ -74,7 +74,15 @@ def get_profile(user: User = Depends(current_user), db: Session = Depends(get_db
 @router.put("/profile")
 def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     p = db.query(Profile).filter(Profile.user_id == user.id).first()
-    for k, v in body.model_dump(exclude_none=True).items():
+    data = body.model_dump(exclude_none=True)
+    city = data.get("city")
+    if city and (city != p.city or p.lat is None):
+        rows = db.query(Restaurant).filter(Restaurant.city == city).all()
+        if not rows:
+            raise HTTPException(400, "unknown city")
+        data["lat"] = sum(r.lat for r in rows) / len(rows)
+        data["lng"] = sum(r.lng for r in rows) / len(rows)
+    for k, v in data.items():
         setattr(p, k, v)
     db.commit()
     db.refresh(p)

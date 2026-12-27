@@ -76,7 +76,7 @@ function ProfilePage() {
   return (
     <form onSubmit={save}>
       <h2>Profile</h2>
-      <input value={p.city ?? ""} onChange={e => set("city", e.target.value)} placeholder="city" />
+      <input value={p.city ?? ""} onChange={e => set("city", e.target.value)} placeholder="city: Mumbai, Delhi, Pune, Bengaluru, Chennai, Hyderabad" />
       <input value={p.address ?? ""} onChange={e => set("address", e.target.value)} placeholder="address" />
       <input type="number" value={p.lat ?? ""} onChange={e => set("lat", e.target.value ? Number(e.target.value) : null)} placeholder="lat" />
       <input type="number" value={p.lng ?? ""} onChange={e => set("lng", e.target.value ? Number(e.target.value) : null)} placeholder="lng" />
@@ -338,8 +338,8 @@ function Chat() {
 
 export default function App() {
   const [page, setPage] = useState(sessionStorage.getItem("token") ? "chat" : "login")
-  if (page === "signup") return <Signup onDone={() => setPage("chat")} />
-  if (page === "login") return <Login onDone={() => setPage("chat")} />
+  if (page === "signup") return <div><Signup onDone={() => setPage("profile")} /><button onClick={() => setPage("login")}>I already have an account</button></div>
+  if (page === "login") return <div><Login onDone={() => setPage("chat")} /><button onClick={() => setPage("signup")}>Create an account</button></div>
   return (
     <div className="app">
       <nav>

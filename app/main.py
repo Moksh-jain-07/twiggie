@@ -16,6 +16,19 @@ async def lifespan(app):
         yield
 
 app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+
+
+class McpSlash:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"] == "/mcp":
+            scope = dict(scope, path="/mcp/", raw_path=b"/mcp/")
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(McpSlash)
 app.include_router(auth_router)
 app.include_router(rest_router)
 app.include_router(cart_router)
