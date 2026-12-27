@@ -1,9 +1,10 @@
 {
   "id": 7,
+  "text": "a vegetarian dinner without dairy under 350",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 7,
-  "latency_ms": 70730.6,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 5,
+  "latency_ms": 30219,
+  "reply": "I've added Jeera Rice from Tadka Cafe 73 to your cart, which is vegetarian and dairy-free. \n\nYour total is \u20b9272. Would you like to confirm this order?"
 }

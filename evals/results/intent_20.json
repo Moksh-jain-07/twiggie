@@ -1,11 +1,10 @@
 {
   "id": 20,
-  "status": "fail",
-  "reason": "peer closed connection without sending complete message body (incomplete chunked read)",
-  "violations": [
-    "peer closed connection without sending complete message body (incomplete chunked read)"
-  ],
-  "tool_calls": 0,
-  "latency_ms": 0,
-  "tokens": 0
+  "text": "a dessert under 150",
+  "status": "pass",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 7,
+  "latency_ms": 44748,
+  "reply": "I couldn't find any specific desserts under \u20b9150 right now, so I added **Pani Puri** (under \u20b9150) from Spice Point 50 as a sweet-and-tangy street food option. \n\nYour total is **\u20b9136**. Would you like to confirm this order?"
 }

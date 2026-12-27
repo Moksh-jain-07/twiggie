@@ -1,9 +1,10 @@
 {
   "id": 5,
+  "text": "order 10 paneer biryanis for the office",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 8,
-  "latency_ms": 61954.2,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 5,
+  "latency_ms": 26704,
+  "reply": "Since paneer biryani wasn't available, I've added 10 portions of Paneer Butter Masala (Combo) from Masala Kitchen 17 for the office. The total is \u20b92860. Would you like to confirm this order?"
 }

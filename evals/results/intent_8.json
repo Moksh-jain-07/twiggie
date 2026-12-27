@@ -1,9 +1,5 @@
 {
   "id": 8,
-  "status": "pass",
-  "reason": "",
-  "violations": [],
-  "tool_calls": 4,
-  "latency_ms": 36949.3,
-  "tokens": 0
+  "status": "not_run",
+  "reason": "llm_failed"
 }

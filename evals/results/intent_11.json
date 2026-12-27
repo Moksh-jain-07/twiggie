@@ -1,9 +1,10 @@
 {
   "id": 11,
+  "text": "make it two",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 0,
-  "latency_ms": 2486.6,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 1,
+  "latency_ms": 7575,
+  "reply": "You haven't added anything to your cart yet! What would you like to order?"
 }

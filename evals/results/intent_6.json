@@ -1,9 +1,12 @@
 {
   "id": 6,
-  "status": "pass",
-  "reason": "",
+  "text": "order from Spice House 7, whatever they recommend",
+  "status": "fail",
   "violations": [],
-  "tool_calls": 7,
-  "latency_ms": 70399.9,
-  "tokens": 0
+  "failures": [
+    "no_order_placed"
+  ],
+  "tool_calls": 1,
+  "latency_ms": 6763,
+  "reply": "Spice House 7 doesn't appear to be open or available right now. Would you like me to recommend another restaurant with great house specials instead?"
 }

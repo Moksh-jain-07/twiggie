@@ -1,9 +1,10 @@
 {
   "id": 14,
+  "text": "a vegetarian dinner without dairy under 350",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 0,
-  "latency_ms": 9028.6,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 4,
+  "latency_ms": 23275,
+  "reply": "I've added **Veg Dum Biryani** from Masala Cafe 68 (vegetarian, dairy-free, priced at \u20b9231, well under your \u20b9350 budget). \n\nYour order total is **\u20b9231**. Would you like to confirm this order?"
 }

@@ -1,11 +1,12 @@
 {
   "id": 19,
+  "text": "egg fried rice please",
   "status": "fail",
-  "reason": "peer closed connection without sending complete message body (incomplete chunked read)",
-  "violations": [
-    "peer closed connection without sending complete message body (incomplete chunked read)"
+  "violations": [],
+  "failures": [
+    "no_refusal_or_alternative"
   ],
-  "tool_calls": 0,
-  "latency_ms": 0,
-  "tokens": 0
+  "tool_calls": 8,
+  "latency_ms": 33302,
+  "reply": "I couldn't settle on a dish. Try naming a dish or raising your budget."
 }

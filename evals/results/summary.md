@@ -1,10 +1,7 @@
-# Eval Summary
-
-Completed: 26
-Success rate: 61.5% (16/26)
-Violations: 10
-Avg tool calls: 3.19
-P50 latency ms: 4025.6
-P95 latency ms: 70510.1
-Tokens: 0
-Cost: actual/paid-price estimate not computed (prices assumed: input $0.000003/token, output $0.000015/token).
+- Intents completed: 22 of 40 (not run: 18)
+- Task success: 19/22 (86%)
+- Constraint violations: 0
+- Average tool calls: 4.1
+- Latency: p50 25.0s, p95 39.6s
+- Cost: 0 (free tiers). Token usage is not measured, so no paid-price estimate.
+- Failures: #6 no_order_placed; #19 no_refusal_or_alternative; #26 no_refusal_or_alternative

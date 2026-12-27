@@ -1,9 +1,10 @@
 {
   "id": 1,
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 8,
-  "latency_ms": 35523.8,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 4,
+  "latency_ms": 18251,
+  "reply": "I\u2019ve added **Kadai Paneer (Regular)** from **Tadka\u202fCafe\u202f73** to your cart.  \n- Price:\u202f\u20b9272  \n- Estimated delivery:\u202f\u2248\u202f23\u202fminutes  \n- No peanuts, vegetarian, spicy (level\u202f4)\n\n**Total:**\u202f\u20b9272  \n\nWould you like to confirm this order?"
 }

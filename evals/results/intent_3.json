@@ -1,9 +1,10 @@
 {
   "id": 3,
+  "text": "I want prawn curry",
   "status": "pass",
-  "reason": "",
   "violations": [],
+  "failures": [],
   "tool_calls": 1,
-  "latency_ms": 5441.1,
-  "tokens": 0
+  "latency_ms": 8746,
+  "reply": "I couldn't find any open restaurants serving prawn curry right now. Would you like to try a different seafood dish or another cuisine?"
 }

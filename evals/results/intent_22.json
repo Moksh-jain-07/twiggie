@@ -1,11 +1,10 @@
 {
   "id": 22,
-  "status": "fail",
-  "reason": "peer closed connection without sending complete message body (incomplete chunked read)",
-  "violations": [
-    "peer closed connection without sending complete message body (incomplete chunked read)"
-  ],
-  "tool_calls": 0,
-  "latency_ms": 0,
-  "tokens": 0
+  "text": "chicken biryani for two",
+  "status": "pass",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "latency_ms": 30340,
+  "reply": "I have added 2 orders of Hyderabadi Chicken Biryani from Tiffin Express 76 to your cart. \n\nThe total comes to \u20b9572 (ETA: ~21 minutes). Would you like to confirm this order?"
 }

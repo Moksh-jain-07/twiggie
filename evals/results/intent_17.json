@@ -1,11 +1,10 @@
 {
   "id": 17,
-  "status": "fail",
-  "reason": "peer closed connection without sending complete message body (incomplete chunked read)",
-  "violations": [
-    "peer closed connection without sending complete message body (incomplete chunked read)"
-  ],
-  "tool_calls": 0,
-  "latency_ms": 0,
-  "tokens": 0
+  "text": "chinese food, I am allergic to soy",
+  "status": "pass",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 2,
+  "latency_ms": 12614,
+  "reply": "No open restaurants matched your Chinese food request while excluding soy. Would you like to try a different cuisine, or perhaps relax the soy allergy restriction?"
 }

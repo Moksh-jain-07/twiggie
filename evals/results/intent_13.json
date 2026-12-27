@@ -1,9 +1,10 @@
 {
   "id": 13,
+  "text": "a dessert under 150",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 0,
-  "latency_ms": 2610.1,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 7,
+  "latency_ms": 34654,
+  "reply": "I've added Peanut Chikki (Special) from Biryani Express 31 to your cart. The total is \u20b9124. Would you like to confirm this order?"
 }

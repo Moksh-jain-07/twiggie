@@ -1,9 +1,10 @@
 {
   "id": 2,
+  "text": "get me a light jain lunch",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 8,
-  "latency_ms": 26383.8,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 4,
+  "latency_ms": 16915,
+  "reply": "I\u2019ve added **Millet Khichdi (Combo)** (Jain\u2011friendly) from **Dosa Point 38** to your cart.\n\n**Total:** \u20b9270  \n**Estimated delivery:** ~23\u202fminutes  \n\nPlease confirm if you\u2019d like to place this order. (Reply \u201cyes\u201d to confirm or \u201cno\u201d to cancel.)"
 }

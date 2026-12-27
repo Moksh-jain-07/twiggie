@@ -1,9 +1,10 @@
 {
   "id": 15,
+  "text": "chicken biryani for two",
   "status": "pass",
-  "reason": "",
   "violations": [],
-  "tool_calls": 8,
-  "latency_ms": 70510.1,
-  "tokens": 0
+  "failures": [],
+  "tool_calls": 9,
+  "latency_ms": 41407,
+  "reply": "I couldn't settle on a dish. Try naming a dish or raising your budget."
 }

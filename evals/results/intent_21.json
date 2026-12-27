@@ -1,11 +1,10 @@
 {
   "id": 21,
-  "status": "fail",
-  "reason": "peer closed connection without sending complete message body (incomplete chunked read)",
-  "violations": [
-    "peer closed connection without sending complete message body (incomplete chunked read)"
-  ],
-  "tool_calls": 0,
-  "latency_ms": 0,
-  "tokens": 0
+  "text": "a vegetarian dinner without dairy under 350",
+  "status": "pass",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 5,
+  "latency_ms": 34079,
+  "reply": "I've added Chole Bhature from Tadka Express 33 (which is vegetarian, and chole bhature is typically made without dairy) for \u20b9231, coming in under your \u20b9350 budget. \n\nYour total is \u20b9231 (estimated delivery in ~29 minutes). Would you like to confirm this order?"
 }

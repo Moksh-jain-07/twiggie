@@ -1,11 +1,10 @@
 {
   "id": 23,
-  "status": "fail",
-  "reason": "peer closed connection without sending complete message body (incomplete chunked read)",
-  "violations": [
-    "peer closed connection without sending complete message body (incomplete chunked read)"
-  ],
-  "tool_calls": 0,
-  "latency_ms": 0,
-  "tokens": 0
+  "text": "jain food, gluten free",
+  "status": "pass",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 5,
+  "latency_ms": 39583,
+  "reply": "I've selected Jeera Rice from Masala Kitchen 17, as strict Jain + gluten-free options are limited. The total is \u20b9286. Would you like to confirm this order?"
 }
