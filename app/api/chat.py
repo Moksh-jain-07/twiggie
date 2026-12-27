@@ -12,8 +12,12 @@ class ChatIn(BaseModel):
     confirm: bool = False
 
 async def _event_stream(user_id: int, token: str, message: str, confirm: bool):
-    async for ev in run(user_id, token, message, confirm):
-        yield f"event: {ev['event']}\ndata: {json.dumps(ev['data'], ensure_ascii=False)}\n\n"
+    try:
+        async for ev in run(user_id, token, message, confirm):
+            yield f"event: {ev['event']}\ndata: {json.dumps(ev['data'], ensure_ascii=False)}\n\n"
+    except Exception:
+        yield 'event: error\ndata: {"error": "chat_failed"}\n\n'
+        yield 'event: done\ndata: {"reply": "Sorry, something went wrong. Please try again."}\n\n'
 
 @router.post("/chat")
 async def chat(body: ChatIn, request: Request, user=Depends(current_user)):

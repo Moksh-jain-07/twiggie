@@ -20,8 +20,12 @@ class AddItemIn(BaseModel):
 def add_item(body: AddItemIn, user=Depends(current_user), db: Session = Depends(get_db)):
     try:
         cart = cart_svc.add_item(db, user.id, body.dish_id, body.quantity)
-    except ValueError:
-        raise HTTPException(400, "different restaurant")
+    except ValueError as e:
+        detail = str(e)
+        if detail not in ("DIFFERENT_RESTAURANT", "DIET_BLOCKED", "ALLERGEN_BLOCKED",
+                          "INVALID_QUANTITY", "BUDGET_EXCEEDED"):
+            detail = "INVALID_REQUEST"
+        raise HTTPException(400, detail)
     if cart is None:
         raise HTTPException(404, "dish not found")
     return cart_svc.view_cart(db, user.id)

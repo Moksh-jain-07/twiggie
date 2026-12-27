@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from collections import defaultdict, deque
 import time
 from app.db import get_db
+from app.config import EVAL_TOKEN_RATE_LIMIT, EVAL_TOKEN_RATE_WINDOW
 from app.models import User, Profile, Restaurant
 from app.services.auth import hash_password, verify_password, create_token, user_from_token
 
@@ -81,8 +82,8 @@ def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Sess
 
 
 _rate = defaultdict(deque)
-RATE_LIMIT = 10
-RATE_WINDOW = 60
+RATE_LIMIT = EVAL_TOKEN_RATE_LIMIT
+RATE_WINDOW = EVAL_TOKEN_RATE_WINDOW
 
 
 def _check_rate(ip: str):

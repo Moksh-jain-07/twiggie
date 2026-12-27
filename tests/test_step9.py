@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import os
 import socket
@@ -6,13 +7,16 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+import app.agent.loop as agent_loop
+import app.agent.session as agent_session
 from app.db import SessionLocal
-from app.models import User, Profile, Restaurant, Dish
+from app.models import User, Profile, Restaurant, Dish, ApiToken, Order
 from app.services.auth import create_token
 from app.services.eta import is_open_now
 
@@ -103,6 +107,93 @@ async def _mcp_call(url, token, name, args):
 
 def mcp_call(url, token, name, args=None):
     return asyncio.run(_mcp_call(url, token, name, args))
+
+
+def _user_id_for_token(token):
+    db = SessionLocal()
+    try:
+        th = hashlib.sha256(token.encode()).hexdigest()
+        tok = db.query(ApiToken).filter(ApiToken.token_hash == th).first()
+        return tok.user_id if tok else None
+    finally:
+        db.close()
+
+
+class RealMCP:
+    def __init__(self, url):
+        self.url = url
+
+    async def list_tools(self, token):
+        async with httpx.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=30) as client:
+            async with streamable_http_client(self.url, http_client=client) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    return await session.list_tools()
+
+    async def call_tool(self, token, name, args):
+        async with httpx.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=30) as client:
+            async with streamable_http_client(self.url, http_client=client) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    return await session.call_tool(name, args)
+
+
+async def _collect_chat(uid, token, message, confirm=False):
+    return [e async for e in agent_loop.run(uid, token, message, confirm)]
+
+
+def test_search_restaurants_returns_results(mcp_url):
+    token = make_user("nonveg")
+    res = mcp_call(mcp_url, token, "search_restaurants", {})
+    assert res.is_error is False
+    data = _payload(res)
+    assert isinstance(data, list) and data, data
+    assert all("description" not in r for r in data)
+    assert all(isinstance(r["price_band"], int) for r in data)
+
+
+def test_full_chat_order_against_real_mcp(mcp_url, monkeypatch):
+    token = make_user("nonveg", city="Bengaluru")
+    uid = _user_id_for_token(token)
+    dish_id = find_dish(lambda d, r: r is not None and r.is_open and d.price > 0)
+    monkeypatch.setattr(agent_loop, "mcp_client", RealMCP(f"{mcp_url}/mcp/"))
+    steps = [
+        {"tool_calls": [{"index": 0, "id": "c1", "name": "add_to_cart",
+                         "arguments": json.dumps({"dish_id": dish_id, "quantity": 1})}]},
+        {"tool_calls": [{"index": 0, "id": "p1", "name": "preview_order", "arguments": "{}"}]},
+        {"text": "Preview ready. Say yes to confirm."},
+    ]
+
+    def fake_stream(messages, tools=None, **kw):
+        if not steps:
+            yield {"text": "Done."}
+            return
+        step = steps.pop(0)
+        if step.get("tool_calls"):
+            yield {"tool_calls": step["tool_calls"]}
+        if step.get("text"):
+            yield {"text": step["text"]}
+
+    monkeypatch.setattr(agent_loop, "llm", SimpleNamespace(stream_chat=fake_stream))
+    agent_session.SESSIONS.pop(uid, None)
+    try:
+        first = asyncio.run(_collect_chat(uid, token, "order the dish"))
+        assert any(e["event"] == "preview" for e in first), first
+        pending = agent_session.get(uid)["pending"]
+        assert pending and pending.get("confirmation_id"), pending
+        second = asyncio.run(_collect_chat(uid, token, "yes"))
+        done = [e for e in second if e["event"] == "done"]
+        assert done and done[-1]["data"].get("order_id"), second
+        order_id = done[-1]["data"]["order_id"]
+        db = SessionLocal()
+        try:
+            order = db.query(Order).filter(Order.id == order_id, Order.user_id == uid).first()
+            assert order is not None
+            assert order.total > 0
+        finally:
+            db.close()
+    finally:
+        agent_session.SESSIONS.pop(uid, None)
 
 
 def _payload(res):

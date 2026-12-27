@@ -1,5 +1,6 @@
 import hashlib
 import uuid
+import pytest
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
@@ -8,6 +9,12 @@ from app.db import SessionLocal
 from app.models import ApiToken, Cart, CartItem, Confirmation, Order
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _disable_hours(monkeypatch):
+    from app.services import eta
+    monkeypatch.setattr(eta, "ENFORCE_HOURS", False)
 
 
 def H(t):

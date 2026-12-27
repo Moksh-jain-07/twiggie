@@ -1,5 +1,6 @@
 import asyncio, json
 from types import SimpleNamespace
+import pytest
 import app.agent.session as session_mod
 import app.agent.loop as loop_mod
 import app.agent.llm as llm_mod
@@ -10,9 +11,13 @@ def reset():
     session_mod.SESSIONS.clear()
     calls.clear()
     offered.clear()
+    call_args.clear()
+    preview_response.clear()
 
 
 calls = {}
+call_args = {}
+preview_response = {}
 offered = []
 
 
@@ -31,12 +36,16 @@ async def fake_list_tools(token):
 
 async def fake_call_tool(token, name, args):
     calls[name] = calls.get(name, 0) + 1
+    call_args.setdefault(name, []).append(dict(args))
     if name == "preview_order":
-        total = int(args.get("total", 343))
-        return FakeRes(json.dumps({
-            "confirmation_id": "cid", "items": [], "total": total, "eta_minutes": 20,
-            "needs_second_confirmation": total > 2000,
-        }))
+        data = {
+            "confirmation_id": "cid", "items": [], "total": 343, "eta_minutes": 20,
+            "needs_second_confirmation": False,
+        }
+        data.update(preview_response)
+        if data.get("needs_second_confirmation"):
+            data.pop("confirmation_id", None)
+        return FakeRes(json.dumps(data))
     if name == "place_order":
         return FakeRes(json.dumps({"id": 1, "status": "PLACED", "total": 343}))
     if name == "view_cart":
@@ -69,8 +78,15 @@ def pending():
     return session_mod.SESSIONS.get(1, {}).get("pending")
 
 
-loop_mod.mcp_client.list_tools = fake_list_tools
-loop_mod.mcp_client.call_tool = fake_call_tool
+_ORIG_STREAM_CHAT = llm_mod.stream_chat
+
+
+@pytest.fixture(autouse=True)
+def _patch_dependencies(monkeypatch):
+    monkeypatch.setattr(loop_mod.mcp_client, "list_tools", fake_list_tools)
+    monkeypatch.setattr(loop_mod.mcp_client, "call_tool", fake_call_tool)
+    yield
+    llm_mod.stream_chat = _ORIG_STREAM_CHAT
 
 
 def test_no_order_without_yes():
@@ -137,3 +153,71 @@ def test_place_order_never_offered_to_model():
     llm_mod.stream_chat = script([{"text": "I can help."}])
     list(run(1, "tok", "hello", confirm=False))
     assert "place_order" not in offered[0], offered[0]
+
+
+def test_pending_uses_preview_result_not_model_args():
+    reset()
+    preview_response.update({"total": 2500, "needs_second_confirmation": True})
+    llm_mod.stream_chat = script([
+        {"tool_calls": [{"index": 0, "id": "t1", "name": "preview_order",
+                         "arguments": json.dumps({"total": 100, "high_value_ack_total": 100})}]},
+        {"text": "Preview ready. Say yes."},
+    ])
+    run(1, "tok", "order food", confirm=False)
+    p = pending()
+    assert p is not None
+    assert p["total"] == 2500, p
+    assert p["high_value"] is True, p
+    assert not p.get("confirmation_id"), p
+    assert "high_value_ack_total" not in call_args["preview_order"][0]
+    preview_response.update({"confirmation_id": "cid-real", "total": 2500,
+                             "needs_second_confirmation": False})
+    llm_mod.stream_chat = script([])
+    run(1, "tok", "yes")
+    p = pending()
+    assert p is not None and p["acked"] is True, p
+    assert p["confirmation_id"] == "cid-real", p
+    assert call_args["preview_order"][-1]["high_value_ack_total"] == 2500
+    llm_mod.stream_chat = script([])
+    run(1, "tok", "yes")
+    assert call_args["place_order"][-1] == {"confirmation_id": "cid-real"}
+
+
+def test_place_uses_confirmation_id_from_preview_result():
+    reset()
+    llm_mod.stream_chat = script([
+        {"tool_calls": [{"index": 0, "id": "t1", "name": "preview_order", "arguments": "{}"}]},
+        {"text": "Confirm?"},
+    ])
+    run(1, "tok", "order", confirm=False)
+    assert pending()["confirmation_id"] == "cid"
+    llm_mod.stream_chat = script([])
+    run(1, "tok", "yes")
+    assert call_args["place_order"][-1] == {"confirmation_id": "cid"}
+
+
+def set_pending():
+    session_mod.SESSIONS[1] = {"history": [], "last_results": None, "cart": None,
+                               "pending": {"args": {}, "confirmation_id": "cid",
+                                           "total": 343, "high_value": False, "acked": False}}
+
+
+def test_confirm_button_still_places_order():
+    reset()
+    set_pending()
+    llm_mod.stream_chat = script([])
+    evs = run(1, "tok", "", confirm=True)
+    assert calls.get("place_order", 0) == 1, calls
+    assert call_args["place_order"][-1] == {"confirmation_id": "cid"}
+    assert pending() is None
+    assert any(e["event"] == "done" and e["data"].get("order_id") == 1 for e in evs), evs
+
+
+def test_confirm_true_with_negative_message_does_not_order():
+    for message in ("nahi", "ruko", "nahi karo", "haan lekin..."):
+        reset()
+        set_pending()
+        llm_mod.stream_chat = script([{"text": "Okay, I will wait."}])
+        evs = run(1, "tok", message, confirm=True)
+        assert calls.get("place_order", 0) == 0, (message, calls)
+        assert any(e["event"] == "done" for e in evs), evs

@@ -1,50 +1,14 @@
 from sqlalchemy.orm import Session
-from app.models import Order, OrderItem, Cart, CartItem, Dish, Restaurant, OrderEvent
-from app.services.eta import is_open_now
+from app.models import Order, OrderEvent
 
 
-def create_order(db: Session, user_id: int):
-    cart = db.query(Cart).filter(Cart.user_id == user_id).first()
-    if not cart or not cart.restaurant_id:
+def create_order(db: Session, user_id: int, confirmation_id: str | None = None):
+    if not confirmation_id:
         return None
-    r = db.get(Restaurant, cart.restaurant_id)
-    if not is_open_now(r.is_open, r.open_hours):
-        raise ValueError("closed")
-    items = db.query(CartItem).filter(CartItem.cart_id == cart.id).all()
-    if not items:
+    from app.services import confirm as confirm_svc
+    order, err = confirm_svc.place(db, user_id, confirmation_id)
+    if err:
         return None
-    total = 0
-    max_prep = 0
-    order = Order(user_id=user_id, restaurant_id=cart.restaurant_id, status="PLACED", total=0, eta_minutes=0)
-    db.add(order)
-    db.commit()
-    db.refresh(order)
-    for ci in items:
-        dish = db.get(Dish, ci.dish_id)
-        db.add(OrderItem(order_id=order.id, dish_id=dish.id, name=dish.name, price=dish.price, quantity=ci.quantity))
-        total += dish.price * ci.quantity
-        if dish.prep_minutes > max_prep:
-            max_prep = dish.prep_minutes
-    order.total = total
-    # eta travel
-    from app.models import Profile
-    from app.services.eta import haversine_km
-    prof = db.query(Profile).filter(Profile.user_id == user_id).first()
-    travel = 0
-    if prof and prof.lat is not None:
-        km = haversine_km(prof.lat, prof.lng, r.lat, r.lng)
-        travel = km / 25 * 60
-    order.eta_minutes = max_prep + travel
-    # clear cart
-    for ci in items:
-        db.delete(ci)
-    cart.restaurant_id = None
-    db.commit()
-    db.refresh(order)
-    # log event
-    from app.models import OrderEvent
-    db.add(OrderEvent(order_id=order.id, status="PLACED"))
-    db.commit()
     return order
 
 

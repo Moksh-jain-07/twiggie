@@ -19,7 +19,9 @@ Health check: `GET /health`.
 ## Test token
 
 ```powershell
-curl http://127.0.0.1:8000/api/eval/token
+curl.exe -X POST http://127.0.0.1:8000/api/eval/token `
+  -H "Content-Type: application/json" `
+  -d '{"diet":"veg","allergens":[],"city":"Hyderabad","budget":500}'
 ```
 
 Use the returned token as `Authorization: Bearer <token>`.

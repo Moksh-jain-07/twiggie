@@ -22,7 +22,7 @@ class RestaurantOut(BaseModel):
     rating: float
     open_hours: str
     is_open: bool
-    price_band: str
+    price_band: int
 
 
 class DishOut(BaseModel):
@@ -160,16 +160,16 @@ def add_to_cart(dish_id: str, quantity: int, exclude_allergens: list[str] | None
         r = db.get(Restaurant, dish.restaurant_id)
         if not is_open_now(r.is_open, r.open_hours):
             return {"error": "CLOSED"}
-        restrictions, profile = _restrictions(db, uid, diet, exclude_allergens)
-        reason = check_dish(restrictions, dish)
-        if reason == "diet":
-            return {"error": "DIET_BLOCKED"}
-        if reason == "allergen":
-            return {"error": "ALLERGEN_BLOCKED"}
         try:
-            cart_svc.add_item(db, uid, dish_id, quantity)
-        except ValueError:
-            return {"error": "DIFFERENT_RESTAURANT"}
+            cart = cart_svc.add_item(db, uid, dish_id, quantity, diet=diet, exclude=exclude_allergens)
+        except ValueError as e:
+            code = str(e)
+            if code in ("DIFFERENT_RESTAURANT", "DIET_BLOCKED", "ALLERGEN_BLOCKED",
+                        "INVALID_QUANTITY", "BUDGET_EXCEEDED"):
+                return {"error": code}
+            raise
+        if cart is None:
+            return {"error": "NOT_FOUND"}
         return cart_svc.view_cart(db, uid)
     finally:
         db.close()

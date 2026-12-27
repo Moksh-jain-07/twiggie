@@ -22,3 +22,10 @@ def test_allergen():
     d = D("veg", True, ["peanut"])
     assert check_dish({"diet":"veg","allergens":["peanut"]}, d) == "allergen"
     assert check_dish({"diet":"veg","allergens":["dairy"]}, d) is None
+
+
+def test_allergen_normalization_case_and_plural():
+    d = D("veg", True, ["peanut"])
+    assert check_dish({"diet": "nonveg", "allergens": ["Peanut"]}, d) == "allergen"
+    assert check_dish({"diet": "nonveg", "allergens": ["peanuts"]}, d) == "allergen"
+    assert check_dish({"diet": "nonveg", "allergens": [" Peanuts "]}, d) == "allergen"
